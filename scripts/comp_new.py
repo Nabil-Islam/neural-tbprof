@@ -13,8 +13,14 @@ Writes two tables:
       model whose *_trained_calls.csv exists. Trained models can only be
       scored fairly on samples they weren't trained on, so every tool is
       restricted to the same test runs here. Run comp.py again AFTER training.
+
+Leave trained models out of the test-set table with --exclude, e.g. while a
+model still has calls from an older split:
+
+    python scripts/comp_new.py --exclude filt_trained filt_cr_trained
 """
 
+import argparse
 import json
 import math
 from collections import defaultdict
@@ -48,6 +54,16 @@ TRAINED = {
     "er_cr_trained":  METRICS / "cr/expert_rules_CR_trained_calls.csv",
     "filt_cr_trained": METRICS / "cr/filtered_expert_rules_CR_trained_calls.csv",
 }
+
+ap = argparse.ArgumentParser(description=__doc__,
+                             formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--exclude", nargs="*", default=[], metavar="MODEL",
+                help=f"trained models to leave out; choose from {', '.join(TRAINED)}")
+args = ap.parse_args()
+unknown = set(args.exclude) - set(TRAINED)
+if unknown:
+    ap.error(f"unknown model(s) {sorted(unknown)}; choose from {list(TRAINED)}")
+TRAINED = {k: p for k, p in TRAINED.items() if k not in args.exclude}
 
 # ---------------------------------------------------------------------------
 truth = pd.read_csv(OLD_TB / "samples.csv", low_memory=False)
