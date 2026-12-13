@@ -6,9 +6,6 @@ Catalogue-based tools like [TB-Profiler](https://github.com/jodyphelan/TBProfile
 
 > MSc (Bioinformatics) research project, University of Melbourne, carried out at the Peter Doherty Institute for Infection and Immunity under Prof. Lachlan Coin and Dr. Michael Hall.
 
-![Per-drug sensitivity: TB-Profiler vs neural-tbprof](results/figures/sensitivity.png)
-
-*Sensitivity only. Specificity is in [`results/figures/specificity.png`](results/figures/specificity.png); see Results for the trade-off.*
 
 > Status: results and the `tbml` library are complete, with tests running in CI. The pipeline scripts are being refactored to remove hardcoded cluster paths; see [Running the pipeline](#running-the-pipeline).
 
@@ -22,40 +19,29 @@ Catalogue-based tools like [TB-Profiler](https://github.com/jodyphelan/TBProfile
 
 ## Results
 
-Held-out test set (8,942 isolates; per-drug n in the metrics files). TB-Profiler (TBP) is compared with the WHO + expert-rules network (NN). Decision thresholds for the network were tuned on a validation split to favour sensitivity, so it runs at a lower specificity than TB-Profiler for most drugs. **Bold** marks the better value in each pair.
+All tools are compared on the same held-out test isolates (a fixed 80/20 accession-level split, stratified per drug). Each network's decision threshold is chosen on a validation fold to **match TB-Profiler's specificity** for that drug, so sensitivity can be compared on equal footing. Loss weights were tuned by 5-fold cross-validation on training data only, and the test set was used once.
 
-| Drug | Sens. TBP | Sens. NN | Spec. TBP | Spec. NN | F1 TBP | F1 NN |
-|:--|:-:|:-:|:-:|:-:|:-:|:-:|
-| AMK | 0.844 | **0.881** | **0.989** | 0.801 | **0.862** | 0.457 |
-| BDQ | 0.531 | **0.722** | **0.983** | 0.823 | **0.364** | 0.072 |
-| CAP | 0.785 | **0.871** | **0.977** | 0.787 | **0.777** | 0.423 |
-| CFZ | 0.166 | **0.296** | **0.987** | 0.979 | 0.162 | **0.203** |
-| DLM | 0.181 | **0.478** | **0.999** | 0.979 | 0.294 | **0.319** |
-| EMB | 0.916 | **0.950** | **0.905** | 0.816 | **0.782** | 0.695 |
-| ETO | **0.807** | 0.801 | **0.888** | 0.869 | **0.721** | 0.698 |
-| INH | 0.934 | **0.949** | **0.973** | 0.877 | **0.943** | 0.879 |
-| KAN | 0.840 | **0.875** | **0.979** | 0.804 | **0.836** | 0.493 |
-| LFX | **0.913** | 0.816 | **0.972** | 0.921 | **0.892** | 0.742 |
-| LZD | 0.414 | **0.600** | **0.997** | 0.823 | **0.502** | 0.082 |
-| MFX | **0.923** | 0.868 | **0.919** | 0.829 | **0.753** | 0.586 |
-| PZA | 0.846 | **0.890** | **0.969** | 0.796 | **0.850** | 0.631 |
-| RIF | **0.959** | 0.941 | 0.978 | **0.984** | **0.954** | 0.951 |
-| STP | 0.844 | **0.926** | **0.939** | 0.803 | **0.862** | 0.808 |
+![Specificity on held-out test isolates](results/figures/specificity.png)
+
+![Sensitivity on held-out test isolates](results/figures/sensitivity.png)
+
+Open circles are the untrained networks (catalogue weights only); filled circles are after training.
 
 **What this shows.**
 
-- At these thresholds the network has higher sensitivity than TB-Profiler for 11 of 15 drugs, but this is mostly bought with lower specificity (often ~0.80 against TB-Profiler's ~0.97–0.99). TB-Profiler has the higher F1 for 13 of 15 drugs.
-- The exceptions are **clofazimine and delamanid**, two newer drugs that the catalogue covers poorly: there the network improves sensitivity at near-identical specificity, and has the higher F1.
-- When thresholds are instead set to match TB-Profiler's specificity (`results/metrics/test_perf_metrics.csv`), TB-Profiler's sensitivity is equal or higher for most drugs.
+- **Training improves on the catalogue it starts from**, e.g. sensitivity for ethambutol 0.81 → 0.87, levofloxacin 0.72 → 0.76, moxifloxacin 0.73 → 0.77 and clofazimine 0.03 → 0.13.
+- **It does not yet beat TB-Profiler.** At matched specificity it is within 0.03 for isoniazid, rifampicin, ethambutol and streptomycin, and tied for delamanid (0.17). It is about 0.05–0.10 behind for amikacin, kanamycin, capreomycin, ethionamide and pyrazinamide.
+- **The largest gaps are the fluoroquinolones** (levofloxacin −0.14, moxifloxacin −0.16), and they are already present before training, which points at the features rather than the training.
+- **Newer drugs have very few resistant test isolates** (e.g. bedaquiline 5 vs 10 of 23 detected; clofazimine 4 vs 5 of 30), so differences there are within noise.
+- Adding expert-rule variants (loss-of-function, as the WHO catalogue specifies) changes little, and up-weighting false positives in the loss (a 27-setting CV grid) gave no improvement.
 
-So the network is not a drop-in replacement for TB-Profiler. Its value is as an interpretable way to see where phenotype data disagrees with the catalogue, and to surface candidate uncatalogued resistance variants (see *Why this approach*).
+The contribution is an interpretable, catalogue-initialised model evaluated fairly against TB-Profiler, plus a diagnosis of where the remaining gap lies.
 
-Results for the WHO-only and WHO + expert rules + filtered variant sets, plus AUC and thresholds, are in `results/metrics/<set>/*_by_drug_metrics.csv`.
+### Limitations and next steps
 
-### Limitations
-
-- **Random train/test split.** Isolates were split at random, and *M. tuberculosis* is highly clonal, so closely related isolates can appear in both training and test sets. This likely inflates test performance; a lineage- or cluster-held-out evaluation is the next step.
-- **Phenotype quality varies by drug.** Phenotypic testing for pyrazinamide and some newer drugs is known to be noisy, and resistant isolates are rare for bedaquiline, clofazimine, delamanid and linezolid (wide uncertainty on those numbers).
+- **Related isolates.** The split is by accession. *M. tuberculosis* is clonal, so closely related isolates can still fall on both sides. `scripts/make_splits.py --groups` supports cluster- or lineage-grouped splits; a grouped evaluation is the next step.
+- **No significance testing yet.** McNemar tests and confidence intervals per drug are planned.
+- **Phenotype quality varies by drug.** Phenotypic testing for ethambutol and pyrazinamide is less reliable, and resistance to the newer drugs is rare.
 
 ## How it works
 
