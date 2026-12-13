@@ -19,13 +19,33 @@ Catalogue-based tools like [TB-Profiler](https://github.com/jodyphelan/TBProfile
 
 ## Results
 
-All tools are compared on the same held-out test isolates (a fixed 80/20 accession-level split, stratified per drug). Each network's decision threshold is chosen on a validation fold to **match TB-Profiler's specificity** for that drug, so sensitivity can be compared on equal footing. Loss weights were tuned by 5-fold cross-validation on training data only, and the test set was used once.
+All tools are compared on the same 8,950 held-out test isolates (a fixed 80/20 accession-level split, stratified per drug). Each network's decision threshold is chosen on a validation fold to **match TB-Profiler's specificity** for that drug, so sensitivity can be compared on equal footing. Loss weights were tuned by 5-fold cross-validation on training data only, and the test set was used once.
 
 ![Specificity on held-out test isolates](results/figures/specificity.png)
 
 ![Sensitivity on held-out test isolates](results/figures/sensitivity.png)
 
 Open circles are the untrained networks (catalogue weights only); filled circles are after training.
+
+| Drug | n | TB-Profiler sens. | WHO NN sens. (untrained → trained) | WHO+ER NN sens. | TB-Profiler spec. | WHO+ER NN spec. | TB-Profiler F1 | WHO+ER NN F1 |
+|:--|--:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| AMK | 4127 | **0.836** | 0.783 → 0.777 | 0.777 | 0.989 | 0.989 | **0.860** | 0.824 |
+| BDQ | 1907 | **0.435** | 0.217 → 0.217 | 0.217 | 0.978 | 0.982 | **0.267** | 0.161 |
+| CAP | 2868 | **0.750** | 0.681 → 0.681 | 0.681 | 0.975 | 0.979 | **0.750** | 0.718 |
+| CFZ | 2121 | **0.167** | 0.033 → 0.133 | 0.133 | 0.987 | 0.990 | **0.161** | 0.145 |
+| DLM | 1654 | 0.174 | 0.174 → 0.174 | 0.174 | 0.999 | 0.999 | 0.286 | 0.286 |
+| EMB | 6605 | **0.904** | 0.811 → 0.874 | 0.874 | 0.908 | 0.918 | 0.779 | 0.779 |
+| ETO | 2864 | **0.812** | 0.696 → 0.721 | 0.721 | 0.885 | 0.894 | **0.721** | 0.678 |
+| INH | 8088 | **0.930** | 0.904 → 0.919 | 0.919 | 0.971 | 0.977 | **0.939** | 0.938 |
+| KAN | 4119 | **0.835** | 0.786 → 0.790 | 0.790 | 0.980 | 0.984 | **0.836** | 0.823 |
+| LFX | 3595 | **0.899** | 0.723 → 0.756 | 0.756 | 0.972 | 0.974 | **0.885** | 0.805 |
+| LZD | 2213 | **0.367** | 0.267 → 0.300 | 0.300 | 0.996 | 0.994 | **0.440** | 0.346 |
+| MFX | 3392 | **0.929** | 0.732 → 0.768 | 0.768 | 0.927 | 0.929 | **0.772** | 0.688 |
+| PZA | 4377 | **0.817** | 0.708 → 0.712 | 0.720 | 0.970 | 0.967 | **0.834** | 0.768 |
+| RIF | 8013 | **0.958** | 0.939 → 0.939 | 0.940 | 0.978 | 0.978 | **0.953** | 0.944 |
+| STP | 3109 | **0.815** | 0.770 → 0.784 | 0.784 | 0.936 | 0.942 | **0.842** | 0.827 |
+
+**Bold** marks the higher sensitivity or F1 of TB-Profiler and the trained WHO+ER network (specificity is matched by design). `n` is test isolates with a phenotype for that drug. Full table (precision, every model): [`results/metrics/test_perf_metrics.csv`](results/metrics/test_perf_metrics.csv).
 
 **What this shows.**
 
