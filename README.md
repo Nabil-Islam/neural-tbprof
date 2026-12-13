@@ -49,11 +49,12 @@ Open circles are the untrained networks (catalogue weights only); filled circles
 
 **What this shows.**
 
-- **Training improves on the catalogue it starts from**, e.g. sensitivity for ethambutol 0.81 → 0.87, levofloxacin 0.72 → 0.76, moxifloxacin 0.73 → 0.77 and clofazimine 0.03 → 0.13.
+- **Training improves on the catalogue it starts from**, e.g. sensitivity for ethambutol 0.81 → 0.87, levofloxacin 0.72 → 0.76, moxifloxacin 0.73 → 0.77 and clofazimine 0.03 → 0.13. The gain is not universal: amikacin drops slightly (0.783 → 0.777), and bedaquiline, capreomycin, delamanid and rifampicin do not move.
 - **It does not yet beat TB-Profiler.** At matched specificity it is within 0.03 for isoniazid, rifampicin, ethambutol and streptomycin, and tied for delamanid (0.17). It is about 0.05–0.10 behind for amikacin, kanamycin, capreomycin, ethionamide and pyrazinamide.
 - **The largest gaps are the fluoroquinolones** (levofloxacin −0.14, moxifloxacin −0.16), and they are already present before training, which points at the features rather than the training.
 - **Newer drugs have very few resistant test isolates** (e.g. bedaquiline 5 vs 10 of 23 detected; clofazimine 4 vs 5 of 30), so differences there are within noise.
-- Adding expert-rule variants (loss-of-function, as the WHO catalogue specifies) changes little, and up-weighting false positives in the loss (a 27-setting CV grid) gave no improvement.
+- **Expert rules add nothing after training.** The trained WHO and WHO+ER networks give identical results on 13 of 15 drugs (they differ by at most 0.008, on pyrazinamide and rifampicin). Before training the expert rules do change some calls, but at TB-Profiler's specificity training converges to the same model.
+- Up-weighting false positives in the loss (a 27-setting CV grid) gave no improvement.
 
 The contribution is an interpretable, catalogue-initialised model evaluated fairly against TB-Profiler, plus a diagnosis of where the remaining gap lies.
 
