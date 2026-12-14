@@ -7,6 +7,8 @@ Catalogue-based tools like [TB-Profiler](https://github.com/jodyphelan/TBProfile
 > MSc (Bioinformatics) research project, University of Melbourne, carried out at the Peter Doherty Institute for Infection and Immunity under Prof. Lachlan Coin and Dr. Michael Hall.
 
 
+> **In use:** the trained model has been integrated into a web-app pipeline by the supervising group.
+
 > Status: results and the `tbml` library are complete, with tests running in CI. The pipeline scripts are being refactored to remove hardcoded cluster paths; see [Running the pipeline](#running-the-pipeline).
 
 ---
