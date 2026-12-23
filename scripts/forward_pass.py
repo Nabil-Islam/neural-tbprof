@@ -1,145 +1,88 @@
-import tensorflow as tf
-from tensorflow.keras.layers import Input, Dense, Lambda, Concatenate
-from tensorflow.keras.models import Model
-import numpy as np
-from pathlib import Path
+"""
+Untrained (catalogue-only) single-layer model for one variant set: the
+starting weights train.py loads, and the untrained predictions
+comp.py scores (the hollow points in plot.py).
+
+    python scripts/forward_pass.py <who|er|filt>
+
+Run after make_index.py and weights.py for the same set. The paired-output
+variant, whose predictions comp.py scores as `cr_nn`, is
+forward_pass_paired.py.
+
+Writes
+  models/naiive_models/<name>_naiive_model.h5
+      kernel (n_variants x 15, drugs in ALPHABETICAL order, as train.py's
+      labels are) and zero bias, at model_weights/large_layer/large_layer/.
+  metrics/<set>/<name>_predictions.csv
+      R/S per isolate (rows in vcf_list.txt order), columns in the key order
+      of the weights JSON, which is what comp.py assumes.
+
+Untrained calls: R if any catalogued variant for that drug is present
+(weights 1, bias 0, sigmoid > 0.5), exactly as the previous forward pass.
+"""
+
 import json
-import scipy.sparse as sp
-import pandas as pd
 import sys
+from pathlib import Path
 
-workflow = Path.cwd()
-results = workflow/"results"
-data = workflow/"data"
-outfile = results/"NEW_fordPass.json"
+import h5py
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+
+SETS = {
+    'who':  ('who',                   'who_snps.json',               'who'),
+    'er':   ('expert_rules',          'combined_snps.json',          'er'),
+    'filt': ('filtered_expert_rules', 'filtered_combined_snps.json', 'filt'),
+}
+
 arg = sys.argv[1]
+if arg not in SETS:
+    raise SystemExit(f"usage: forward_pass.py <{'|'.join(SETS)}>")
+name, weights_json, subdir = SETS[arg]
+results = Path.cwd() / 'results'
 
-vcfs = []
+with open(results / 'essentials' / weights_json) as f:
+    json_drugs = list(json.load(f).keys())          # e.g. 'Amikacin', in file order
+alpha_drugs = sorted(json_drugs, key=str.lower)
 
-with open(results/"essentials/vcf_list.txt") as f:
-    for vcf in f:
-        vcfs.append(vcf.strip('\n'))
+# weights.py: (drugs in JSON key order) x (variants in LOOKUP order)
+W = sp.load_npz(results / f'matrices/{name}/{name}_WEIGHTS_AUG.npz').tocsr()
+X = sp.load_npz(results / f'matrices/{name}/{name}_AUG_matrix.npz').tocsr()
+if W.shape != (len(json_drugs), X.shape[1]):
+    raise SystemExit(f"weights {W.shape} don't match {len(json_drugs)} drugs x "
+                     f"{X.shape[1]} matrix columns: rerun make_index.py and weights.py {arg}")
 
-if arg == "er":
-    with open(results/'essentials/combined_snps.json') as f:
-        snp_dict = json.load(f)
-    name = "expert_rules"
+n_runs = sum(1 for line in open(results / 'essentials/vcf_list.txt') if line.strip())
+if X.shape[0] != n_runs:
+    raise SystemExit(f"matrix has {X.shape[0]} rows but vcf_list.txt has {n_runs}")
 
-if arg == "filt":
-    with open(results/'essentials/filtered_combined_snps.json') as f:
-        snp_dict = json.load(f)
-    name = "filtered_expert_rules"
+if json_drugs != alpha_drugs:
+    print("NOTE: weights JSON drug order is not alphabetical:", json_drugs)
+    print("      starting weights are reordered to alphabetical for training.")
+else:
+    print("weights JSON drug order is alphabetical (no reordering needed)")
 
-if arg == "who":
-    with open(results/'essentials/who_snps.json', 'r') as f:
-        snp_dict = json.load(f)
-    name = "who"
+# --- starting weights for train.py: variants x drugs, alphabetical ---
+order = [json_drugs.index(d) for d in alpha_drugs]
+kernel = W[order].T.toarray().astype(np.float32)          # n_variants x 15
+bias = np.zeros(len(alpha_drugs), dtype=np.float32)
 
-with open(results/f"matrices/{name}/{name}_LOOKUP_SNP.json") as f:
-    snp_lu = json.load(f)
+out_h5 = results / f'models/naiive_models/{name}_naiive_model.h5'
+out_h5.parent.mkdir(parents=True, exist_ok=True)
+with h5py.File(out_h5, 'w') as f:
+    g = f.create_group('model_weights/large_layer/large_layer')
+    g.create_dataset('kernel', data=kernel)
+    g.create_dataset('bias', data=bias)
+    f.attrs['drugs'] = np.array(alpha_drugs, dtype='S')
+    f.attrs['note'] = 'catalogue-initialised single layer; weights only'
+print(f"Saved {out_h5}  kernel {kernel.shape}")
 
-
-drugs = list(snp_dict.keys())
-print(drugs)
-
-row_num = len(vcfs)
-col_num = len(snp_lu.keys())
-
-dense_shape = [row_num, col_num]
-print(dense_shape)
-
-# forward pass
-new_snp_vec = Input(shape=(col_num,), sparse=True)
-
-large_dense = Dense(len(drugs), activation='sigmoid', name='large_layer')
-
-large_output = large_dense(new_snp_vec)
-
-pairs = [
-    (drugs.index("Isoniazid"), drugs.index("Ethionamide")),
-    (drugs.index("Bedaquiline"), drugs.index("Clofazimine")),
-    (drugs.index("Levofloxacin"), drugs.index("Moxifloxacin"))
-]
-paired_indices = set(i for pair in pairs for i in pair)
-
-
-def slice_cols(idxs):
-    return Lambda(lambda x: tf.gather(x, idxs, axis=1))
-
-
-pair_outputs = {}  # maps index -> combined tensor (shape (batch,1))
-for k, (i, j) in enumerate(pairs):
-    pair_slice = slice_cols([i, j])(large_output)          # (batch, 2)
-    combiner = Dense(1, activation='sigmoid',
-                     name=f'pair_combiner_{k}')(pair_slice)  # (batch, 1)
-    pair_outputs[i] = combiner
-    pair_outputs[j] = combiner   # both slots get the same combined value
-
-# Step 4: reassemble the full 15-length vector, in original order
-final_slices = []
-for idx in range(len(drugs)):
-    if idx in paired_indices:
-        final_slices.append(pair_outputs[idx])
-    else:
-        final_slices.append(slice_cols([idx])(
-            large_output))  # (batch,1) untouched
-
-final_output = Concatenate(axis=1, name='final_output')(
-    final_slices)  # (batch, 15)
-
-large_model = Model(inputs=new_snp_vec, outputs=final_output)
-large_model.summary()
-
-# Update weights
-weight_matrix = sp.load_npz(
-    results/f'matrices/{name}/{name}_WEIGHTS_AUG.npz').tocoo()
-
-indices = np.vstack((weight_matrix.row, weight_matrix.col)).T
-values = weight_matrix.data
-shape = weight_matrix.shape
-
-tf_weights = tf.sparse.SparseTensor(
-    indices=indices.astype(np.int64),
-    values=values.astype(np.float32),
-    dense_shape=np.array(shape, dtype=np.int64)
-)
-
-tf_weights = tf.sparse.reorder(tf_weights)
-
-dense_kernel = tf.sparse.to_dense(tf_weights)
-
-dense_kernel = tf.transpose(dense_kernel)
-
-bias = np.zeros(len(drugs), dtype=np.float32)
-
-large_dense.set_weights([dense_kernel.numpy(), bias])
-
-# Make new layer
-matrix = sp.load_npz(results/f"matrices/{name}/{name}_AUG_matrix.npz").tocoo()
-
-indices = np.vstack((matrix.row, matrix.col)).T.astype(np.int64)
-values = matrix.data.astype(np.float32)
-dense_shape = np.array(matrix.shape, dtype=np.int64)
-
-
-snp_sparse = tf.sparse.SparseTensor(
-    indices=indices,
-    values=values,
-    dense_shape=dense_shape
-)
-
-# Reorder for safe operations
-snp_sparse = tf.sparse.reorder(snp_sparse)
-
-prediction = large_model(snp_sparse)
-
-prediction = prediction.numpy().tolist()
-
-for vcf in prediction:
-    for i, pred in enumerate(vcf):
-        vcf[i] = 'R' if pred > 0.5 else 'S'
-
-df = pd.DataFrame(prediction)
-df.to_csv(results/f"metrics/cross_{name}_predictions.csv", index=False)
-
-large_model.save(results/f"models/naiive_models/cross_{name}_naiive_model.h5")
+# --- untrained predictions for comp.py (JSON key order) ---
+z = (X @ W.T).toarray()                       # isolates x drugs (JSON order)
+calls = np.where(z > 0, 'R', 'S')             # sigmoid(z + 0) > 0.5  <=>  z > 0
+out_csv = results / f'metrics/{subdir}/{name}_predictions.csv'
+out_csv.parent.mkdir(parents=True, exist_ok=True)
+pd.DataFrame(calls, columns=json_drugs).to_csv(out_csv, index=False)
+print(f"Saved {out_csv}  {calls.shape}")
+print("R calls per drug:", dict(zip(json_drugs, (calls == 'R').sum(0).tolist())))

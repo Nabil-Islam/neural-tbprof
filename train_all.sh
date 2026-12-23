@@ -15,8 +15,8 @@
 #   sbatch train_all.sh                 # all three
 #   sbatch --array=0,1 train_all.sh     # skip filt until its variant set is rebuilt
 # Run from the REVISION root. Then compare with TB-Profiler on the test isolates:
-#   sbatch --dependency=afterok:<jobid> --wrap="python3 scripts/comp_new.py" ...
-#   (or just run comp_new.py via sbatch once all three have finished)
+#   sbatch --dependency=afterok:<jobid> --wrap="python3 scripts/comp.py" ...
+#   (or just run comp.py via sbatch once all three have finished)
 
 if [ "x$SLURM_JOB_ID" == "x" ]; then
   echo "Submit with sbatch"
@@ -33,7 +33,7 @@ TUNED_SET="er_ep100"     # tuning run whose best_settings.json is used
 REF_RUNS="${TBPROF_DIR:-data/tbprof}/results/essentials/NEW_updated_runs.json"
 
 echo "training $SET with settings from tuning/$TUNED_SET, started $(date)"
-python3 scripts/train_new.py "$SET" \
+python3 scripts/train.py "$SET" \
   --tuned --tuned-set "$TUNED_SET" \
   --ref-runs "$REF_RUNS"
 echo "finished $SET $(date)"

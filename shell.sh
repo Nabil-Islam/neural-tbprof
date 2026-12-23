@@ -30,7 +30,7 @@ for sample in "${samples[@]}"; do
   echo "--------------------------------------------"
 
   #python3 "$dir/make_index.py" "$sample"
-  python3 "$dir/train_new.py" "$sample"
+  python3 "$dir/train.py" "$sample"
   #python3 "$dir/new_layer/cr_w.py" "$sample"
   #python3 "$dir/new_layer/cr_fp.py" "$sample"
   #python3 "$dir/train_cr.py" "$sample"
@@ -40,6 +40,6 @@ done
 
 #Run the final comparison once after all samples are done
 echo "All samples complete. Running final comparison..."
-python3 "$dir/comp_new.py"
+python3 "$dir/comp.py"
 # python3 "$dir/plot.py"
 #python3 "$dir/CR_bfor_aftr.py"
