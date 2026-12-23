@@ -1,6 +1,6 @@
 """
 Shared setup for the anchored single-layer models, used by both
-scripts/tune_loss.py and scripts/train_new.py so that tuning and the final
+scripts/tune_loss.py and scripts/train.py so that tuning and the final
 training run build, initialise and train the model identically.
 """
 

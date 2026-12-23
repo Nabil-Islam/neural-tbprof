@@ -16,7 +16,7 @@ Two problems this addresses:
 
 1. Test-set leakage. Uses phenotype labels, so test isolates must not take
    part. Rows are restricted with results/essentials/splits.csv
-   (make_splits.py); --exclude-fold also leaves out train_new.py's
+   (make_splits.py); --exclude-fold also leaves out train.py's
    validation fold. Each FN_/TN_<drug>_snps.npz needs its
    FN_/TN_<drug>_runs.txt row list (write_run_sidecars.py).
 

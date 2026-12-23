@@ -1,157 +1,216 @@
-import pandas as pd
-import math
+"""
+Compare tb-profiler against the neural-network models, per drug.
+
+Writes two tables:
+
+  metrics/naiive_perf_metrics.csv
+      All samples. tb-profiler + the naive (untrained, rule-weight) models.
+      train.py / train_cr.py read tb-profiler's sensitivity from this file as
+      their threshold target, so run comp.py once BEFORE training.
+
+  metrics/test_perf_metrics.csv
+      Held-out test runs only. tb-profiler + naive models + every trained
+      model whose *_trained_calls.csv exists. Trained models can only be
+      scored fairly on samples they weren't trained on, so every tool is
+      restricted to the same test runs here. Run comp.py again AFTER training.
+
+Leave trained models out of the test-set table with --exclude, e.g. while a
+model still has calls from an older split:
+
+    python scripts/comp.py --exclude filt_trained filt_cr_trained
+"""
+
+import argparse
 import json
+import math
 from collections import defaultdict
+
+import numpy as np
+import pandas as pd
 
 from tbml.paths import RESULTS as NN_RESULTS, TBPROF_DATA as OLD_TB
 
-truth = pd.read_csv(OLD_TB / "samples.csv")
+METRICS = NN_RESULTS / "metrics"
+
+# Naive model outputs: R/S calls for ALL samples, in vcf_list.txt row order.
+NAIVE = {
+    "who_nn": (METRICS / "who/who_predictions.csv", None),
+    "er_nn":  (METRICS / "er/expert_rules_predictions.csv", None),
+    # CR model emits [non-CR drugs, CR drugs]; reorder to alphabetical.
+    # amk, bdq, cap, cfz, dlm, emb, eto, inh, kan, lfx, lzd, mfx, pza, rif, stp
+    "cr_nn":  (METRICS / "cr/cross_expert_rules_predictions.csv",
+               [0, 11, 1, 12, 2, 3, 14, 13, 4, 9, 5, 10, 6, 7, 8]),
+}
+
+# Trained model outputs: R/S calls for the TEST split only, with a 'run'
+# column. Missing files are skipped, so this works before every model is trained.
+TRAINED = {
+    "who_trained":    METRICS / "who/who_trained_calls.csv",
+    "er_trained":     METRICS / "er/expert_rules_trained_calls.csv",
+    "filt_trained":   METRICS / "filt/filtered_expert_rules_trained_calls.csv",
+    "who_cr_trained": METRICS / "cr/who_CR_trained_calls.csv",
+    "er_cr_trained":  METRICS / "cr/expert_rules_CR_trained_calls.csv",
+    "filt_cr_trained": METRICS / "cr/filtered_expert_rules_CR_trained_calls.csv",
+}
+
+ap = argparse.ArgumentParser(description=__doc__,
+                             formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--exclude", nargs="*", default=[], metavar="MODEL",
+                help=f"trained models to leave out; choose from {', '.join(TRAINED)}")
+args = ap.parse_args()
+unknown = set(args.exclude) - set(TRAINED)
+if unknown:
+    ap.error(f"unknown model(s) {sorted(unknown)}; choose from {list(TRAINED)}")
+TRAINED = {k: p for k, p in TRAINED.items() if k not in args.exclude}
+
+# ---------------------------------------------------------------------------
+truth = pd.read_csv(OLD_TB / "samples.csv", low_memory=False)
 tb_prof = pd.read_csv(OLD_TB / "NEW_classifications.csv")
-# classifications already done
+if "run" not in tb_prof.columns:
+    raise ValueError("NEW_classifications.csv has no 'run' column; "
+                     "can't restrict tb-profiler to the test runs")
 
 with open(NN_RESULTS / "essentials/FINAL_SNP.json") as f:
     er_weights = json.load(f)
-er_nn = pd.read_csv(NN_RESULTS / "metrics/er/expert_rules_predictions.csv")
-
 with open(NN_RESULTS / "essentials/who_snps.json") as f:
     who_weights = json.load(f)
-who_nn = pd.read_csv(NN_RESULTS / "metrics/who/who_predictions.csv")
-
-filter_nn = pd.read_csv(
-    NN_RESULTS / "metrics/filt/filtered_expert_rules_trained_predictions.csv")
-
-cr_filter_nn = pd.read_csv(
-    NN_RESULTS / "metrics/cr/cross_expert_rules_predictions.csv")
-
-print(cr_filter_nn.shape)
-
-# Check if the dfs are in the right shape
 if er_weights.keys() != who_weights.keys():
     raise ValueError("Weights keys don't match")
-weights = er_weights
 
-drugs = list(weights.keys())
-lower_drugs = [d.lower() for d in drugs]
-
-assert len(drugs) == who_nn.shape[1], (
-    f"Drug count mismatch: {len(drugs)} drugs vs {who_nn.shape[1]} columns"
-)
-assert len(drugs) == er_nn.shape[1], (
-    f"Drug count mismatch: {len(drugs)} drugs vs {er_nn.shape[1]} columns"
-)
-who_nn.columns = drugs
-er_nn.columns = drugs
-filter_nn.columns = drugs
-
+# e.g. 'Amikacin' -- prediction columns
+drugs = list(er_weights.keys())
+lower_drugs = [d.lower() for d in drugs]   # e.g. 'amikacin' -- truth columns
 print(drugs)
 
-# Original order: 'Amikacin', 'Bedaquiline', 'Capreomycin', 'Clofazimine', 'Delamanid',
-# 'Ethambutol', 'Ethionamide', 'Isoniazid', 'Kanamycin', 'Levofloxacin', 'Linezolid',
-# 'Moxifloxacin', 'Pyrazinamide', 'Rifampicin', 'Streptomycin'
-
-# The order that the cr preds are made are as follows:
-# 'Amikacin', 'Capreomycin', 'Delamanid', 'Ethambutol', 'Kanamycin', 'Linezolid', 'Pyrazinamide',
-# 'Rifampicin', 'Streptomycin','Levofloxacin','Moxifloxacin','Bedaquiline','Clofazimine',
-# 'Isoniazid','Ethionamide'
-# 11 (BDQ) -> 1, 12 (CFZ) -> 3, 14 (ETO) -> 6, 13 (INH) -> 7, 9 (LFX) -> 9, 10 (MFX) -> 11
-
-new_order = [0, 11, 1, 12, 2, 3, 14, 13, 4, 9, 5, 10, 6, 7, 8]
-# amk, bdq, cap, cfz, dlm, emb, eto, inh, kan, lfx, lzd, mfx, pza, rif, stp
-cr_filter_nn = cr_filter_nn.iloc[:, new_order]
-cr_filter_nn.columns = drugs
-print(cr_filter_nn.shape)
-
-# load neural network runs
-runs = pd.read_csv(NN_RESULTS / 'essentials/vcf_list.txt',
+runs = pd.read_csv(NN_RESULTS / "essentials/vcf_list.txt",
                    sep=" ", header=None)
-runs.columns = ['run']
-runs['run'] = runs['run'].apply(lambda x: x.split("/")[-1].split(".")[0])
-who_nn = pd.merge(runs, who_nn, left_index=True, right_index=True, how='inner')
-er_nn = pd.merge(runs, er_nn, left_index=True, right_index=True, how='inner')
-filter_nn = pd.merge(runs, filter_nn, left_index=True,
-                     right_index=True, how='inner')
-cr_filter_nn = pd.merge(runs, cr_filter_nn, left_index=True,
-                        right_index=True, how='inner')
+runs.columns = ["run"]
+runs["run"] = runs["run"].apply(lambda x: x.split("/")[-1].split(".")[0])
 
-who_nn_class = pd.merge(who_nn, truth, on='run', how='inner')
-er_nn_class = pd.merge(er_nn, truth, on='run', how='inner')
-filter_nn_class = pd.merge(filter_nn, truth, on='run', how='inner')
-cr_filter_nn_class = pd.merge(cr_filter_nn, truth, on='run', how='inner')
 
-cl_dt = {}
-for name, df in [("who_nn_class", who_nn_class), ("er_nn_class", er_nn_class), ("filter_nn_class", filter_nn_class), ("cr_filter_nn_class", cr_filter_nn_class)]:
-    nn_rows = []
+def load_naive(path, reorder=None):
+    """Naive predictions have no run ids; rows follow vcf_list.txt order."""
+    df = pd.read_csv(path)
+    if reorder is not None:
+        df = df.iloc[:, reorder]
+    if df.shape[1] != len(drugs):
+        raise ValueError(
+            f"{path}: {df.shape[1]} columns, expected {len(drugs)}")
+    if len(df) != len(runs):
+        # The old index merge silently truncated here. A length mismatch means
+        # the row -> run mapping can't be trusted, so stop instead.
+        raise ValueError(
+            f"{path}: {len(df)} rows but vcf_list.txt has {len(runs)}")
+    df.columns = drugs
+    return pd.concat([runs, df.reset_index(drop=True)], axis=1)
+
+
+def load_trained(path):
+    """Trained calls carry a 'run' column and lowercase drug columns."""
+    df = pd.read_csv(path)
+    if "run" not in df.columns:
+        raise ValueError(f"{path} has no 'run' column; regenerate it with the "
+                         "updated train script")
+    rename = {d.lower(): d for d in drugs}
+    missing = [c for c in rename if c not in df.columns]
+    if missing:
+        raise ValueError(f"{path} is missing drug columns: {missing}")
+    return df[["run", *rename]].rename(columns=rename)
+
+
+def classify(pred_df):
+    """Per (run, drug) TP/TN/FP/FN against samples.csv."""
+    merged = pd.merge(pred_df, truth, on="run", how="inner")
+    out = []
+    for d, low in zip(drugs, lower_drugs):
+        sub = merged[["run", d, low]].dropna(subset=[low])
+        p, t = sub[d].to_numpy(), sub[low].to_numpy()
+        cl = np.where(p == t,
+                      np.where((p == "S") | (p == ""), "TN", "TP"),
+                      np.where(p == "R", "FP", "FN"))
+        out.append(pd.DataFrame({"run": sub["run"].to_numpy(), "drug": low,
+                                 "classification": cl, "tool": "Illumina"}))
+    return pd.concat(out, ignore_index=True)
+
+
+def safe_div(n, d):
+    return n / d if d != 0 else float("nan")
+
+
+def fmt(x):
+    return f"{x:.3f}" if not math.isnan(x) else "NA"
+
+
+def summarise(classified, run_subset=None):
+    """
+    classified: {tool: classification table}, tb-profiler under key 'tb'.
+    run_subset: restrict every tool to these runs (None = all samples).
+    Returns (results_df, nn_tool_names).
+    """
+    if run_subset is not None:
+        classified = {k: v[v["run"].isin(run_subset)]
+                      for k, v in classified.items()}
+    nn_tools = [k for k in classified if k != "tb"]
+
+    results = []
     for drug in lower_drugs:
-        for _, row in df.iterrows():
-            r = row['run']
-            t = row[drug]
-            if pd.isna(t):
-                continue
-            p = row[drug.capitalize()]
-            if p == t:
-                cl = 'TN' if p == 'S' or p == '' else 'TP'
-            else:
-                cl = 'FP' if p == 'R' else 'FN'
-            nn_rows.append(
-                {'run': r, 'drug': drug, 'classification': cl, 'tool': 'Illumina'})
-    cl_dt[name] = pd.DataFrame(nn_rows)
+        mets = defaultdict(dict)
+        for tool, table in classified.items():
+            sub = table[table["drug"] == drug]["classification"]
+            TP, TN = int((sub == "TP").sum()), int((sub == "TN").sum())
+            FP, FN = int((sub == "FP").sum()), int((sub == "FN").sum())
+            mets[tool]["sensitivity"] = safe_div(TP, TP + FN)
+            mets[tool]["specificity"] = safe_div(TN, TN + FP)
+            mets[tool]["precision"] = safe_div(TP, TP + FP)
+            mets[tool]["f1"] = safe_div(2 * TP, 2 * TP + FP + FN)
+            mets[tool]["n"] = TP + TN + FP + FN
 
-who_nn_flt = cl_dt["who_nn_class"]
-er_nn_flt = cl_dt["er_nn_class"]
-filter_nn_flt = cl_dt["filter_nn_class"]
-cr_filter_nn_flt = cl_dt["cr_filter_nn_class"]
+        row = {"Drug": drug}
+        for m in ["sensitivity", "specificity", "precision", "f1"]:
+            inner = ", ".join(fmt(mets[t][m]) for t in nn_tools)
+            row[m.capitalize()] = f"{fmt(mets['tb'][m])} / ({inner})"
+        row["N"] = f"{mets['tb']['n']
+                      } / ({', '.join(str(mets[t]['n']) for t in nn_tools)})"
+        results.append(row)
+    return pd.DataFrame(results), nn_tools
 
-results = []
-for drug in lower_drugs:
-    who_nn_subset = who_nn_flt[who_nn_flt['drug'] == drug]
-    er_nn_subset = er_nn_flt[er_nn_flt['drug'] == drug]
-    filter_nn_subset = filter_nn_flt[filter_nn_flt['drug'] == drug]
-    cr_filter_nn_subset = cr_filter_nn_flt[cr_filter_nn_flt['drug'] == drug]
-    tb_prof_subset = tb_prof[tb_prof['drug'] == drug]
-    subsets = {'who_nn': who_nn_subset,
-               'er_nn': er_nn_subset, 'filter_nn': filter_nn_subset, 'cr_filter_nn': cr_filter_nn_subset, 'tb': tb_prof_subset}
-    cnts = defaultdict(dict)
-    for cl in ['TN', 'TP', 'FN', 'FP']:
-        for tool in ['who_nn', 'er_nn', 'filter_nn', 'cr_filter_nn', 'tb']:
-            cnts[tool][cl] = int(subsets[tool]['classification'].eq(cl).sum())
-    mets = defaultdict(dict)
 
-    def safe_div(n, d):
-        return n / d if d != 0 else float('nan')
-    for tool in ['who_nn', 'er_nn', 'filter_nn', 'cr_filter_nn', 'tb']:
-        TP = cnts[tool]['TP']
-        TN = cnts[tool]['TN']
-        FP = cnts[tool]['FP']
-        FN = cnts[tool]['FN']
-        sensitivity = safe_div(TP, TP + FN)
-        specificity = safe_div(TN, TN + FP)
-        precision = safe_div(TP, TP + FP)
-        accuracy = safe_div(TP + TN, TP + TN + FP + FN)
-        mets[tool]['sensitivity'] = sensitivity
-        mets[tool]['specificity'] = specificity
-        mets[tool]['accuracy'] = accuracy
-        mets[tool]['balanced_accuracy'] = (specificity + sensitivity) / 2
-        mets[tool]['precision'] = precision
-        mets[tool]['f1'] = safe_div(2 * TP, (2 * TP + FP + FN))
+def write_table(path, df, nn_tools, note):
+    title = f"#Metrics in form tb-profiler / ({', '.join(nn_tools)}){note}\n"
+    with open(path, "w") as f:
+        f.write(title)
+        df.to_csv(f, index=False)
+    print(f"Saved: {path}")
+    print(df.to_string(index=False))
 
-    def na_format(tb, who, er, filter_nn, cr_filter_nn):
-        def fmt(x):
-            return f"{x:.3f}" if not math.isnan(x) else "NA"
-        return f"{fmt(tb)} / ({fmt(who)}, {fmt(er)}, {fmt(filter_nn)}, {fmt(cr_filter_nn)})"
-    tb = mets['tb']
-    who = mets['who_nn']
-    er = mets['er_nn']
-    filt = mets['filter_nn']
-    cr_filt = mets['cr_filter_nn']
-    results.append({
-        "Drug": drug,
-        "Sensitivity": na_format(tb['sensitivity'], who['sensitivity'], er['sensitivity'], filt['sensitivity'], cr_filt['sensitivity']),
-        "Specificity": na_format(tb['specificity'], who['specificity'], er['specificity'], filt['specificity'], cr_filt['specificity']),
-        "Precision": na_format(tb['precision'], who['precision'], er['precision'], filt['precision'], cr_filt['precision']),
-        "F1": na_format(tb['f1'], who['f1'], er['f1'], filt['f1'], cr_filt['f1'])
-    })
-results_df = pd.DataFrame(results)
-title = f'#Metrics in form tb-profiler / (WHO snps NN, expert rules NN, filtered expert rules NN, cr_filter_nn)\n'
-with open(NN_RESULTS / "metrics/naiive_perf_metrics.csv", "w") as f:
-    f.write(title)
-    results_df.to_csv(f, index=False)
+
+# --- classify everything ----------------------------------------------------
+classified = {"tb": tb_prof}
+for tool, (path, reorder) in NAIVE.items():
+    classified[tool] = classify(load_naive(path, reorder))
+
+# --- 1. all samples: tb-profiler + naive models -----------------------------
+full_df, full_tools = summarise(classified)
+write_table(METRICS / "naiive_perf_metrics.csv", full_df, full_tools,
+            " -- all samples")
+
+# --- 2. test runs only: everything, including trained models ----------------
+trained = {k: load_trained(p) for k, p in TRAINED.items() if p.exists()}
+if not trained:
+    print("\nNo *_trained_calls.csv found yet; skipping the test-set comparison.")
+else:
+    run_sets = {k: frozenset(df["run"]) for k, df in trained.items()}
+    test_runs = next(iter(run_sets.values()))
+    if any(s != test_runs for s in run_sets.values()):
+        sizes = {k: len(s) for k, s in run_sets.items()}
+        raise ValueError(
+            f"trained models were evaluated on different test runs {sizes}; "
+            "they must share the same split (seed 42 + same labelled_vcfs.csv)")
+
+    for tool, df in trained.items():
+        classified[tool] = classify(df)
+    print(f"\nTrained models found: {list(trained)}; "
+          f"scoring all tools on {len(test_runs)} shared test runs")
+    test_df, test_tools = summarise(classified, run_subset=test_runs)
+    write_table(METRICS / "test_perf_metrics.csv", test_df, test_tools,
+                f" -- {len(test_runs)} held-out test runs only")

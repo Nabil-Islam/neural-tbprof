@@ -3,13 +3,13 @@ Per-drug sensitivity / specificity / F1: TB-Profiler vs the WHO and
 WHO + expert-rule models, each shown untrained (catalogue weights, hollow
 marker) and trained (filled marker), joined by a grey stem.
 
-Everything comes from results/metrics/test_perf_metrics.csv (comp_new.py),
+Everything comes from results/metrics/test_perf_metrics.csv (comp.py),
 so every tool is scored on the same held-out test isolates, with the trained
 models at TB-Profiler's specificity. Columns are found by name from that
-file's header line, so adding or removing tools in comp_new.py doesn't
+file's header line, so adding or removing tools in comp.py doesn't
 shift them.
 
-    python scripts/plot.py          # from the REVISION root, after comp_new.py
+    python scripts/plot.py          # from the REVISION root, after comp.py
 """
 
 import re
@@ -38,7 +38,7 @@ METRICS = [("Sensitivity", "sensitivity"),
 
 
 def load(path):
-    """Return {tool: DataFrame(drug x metric)} parsed from comp_new.py's table."""
+    """Return {tool: DataFrame(drug x metric)} parsed from comp.py's table."""
     with open(path) as f:
         header = f.readline()
     m = re.search(r"tb-profiler / \(([^)]*)\)", header)
@@ -120,7 +120,7 @@ def main():
     missing = needed - set(data)
     if missing:
         raise SystemExit(f"{METRICS_CSV} has no columns for {sorted(missing)}; "
-                         f"run train_new.py for those models, then comp_new.py")
+                         f"run train.py for those models, then comp.py")
     drugs = list(data["tb"].index)
     FIGURES.mkdir(parents=True, exist_ok=True)
 

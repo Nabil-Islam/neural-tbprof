@@ -30,7 +30,7 @@ Outputs in results/metrics/tuning/<set>/:
     setting_XX.csv       per-drug CV scores for one setting
     setting_XX_oof.npz   out-of-fold predictions + best epoch per fold
     summary.csv          settings ranked
-    best_settings.json   chosen setting, read by train_new.py --tuned
+    best_settings.json   chosen setting, read by train.py --tuned
 """
 
 import argparse

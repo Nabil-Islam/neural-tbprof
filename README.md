@@ -151,16 +151,24 @@ python scripts/filtered_snps.py         # build the filtered variant set
 python scripts/make_index.py <set>      # variant index and lookup table
 python scripts/weights.py <set>         # catalogue-initialised weight matrix
 
-# 3. Baseline and training
-python scripts/forward_pass.py <set>    # untrained (catalogue-only) baseline
-python scripts/train.py <set>           # anchored fine-tuning
+# 3. Fixed accession-level split (run once, then commit splits.csv)
+python scripts/make_splits.py
 
-# 4. Comparison and figures
-python scripts/comp.py                  # compare against TB-Profiler
+# 4. Baseline and training
+python scripts/forward_pass.py <set>    # untrained (catalogue-only) baseline
+python scripts/comp.py                  # TB-Profiler's operating point
+python scripts/train.py <set> --ref-runs $TBPROF_DIR/results/essentials/NEW_updated_runs.json
+
+# 5. Comparison and figures
+python scripts/comp.py                  # again, now with the trained models
 python scripts/plot.py
 ```
 
-On a SLURM cluster, `shell.sh` runs training for all three variant sets.
+The cross-resistance model is `scripts/train_cr.py`, started from the weights
+`scripts/new_layer/cr_w.py` and `scripts/new_layer/cr_fp.py` build.
+
+On a SLURM cluster, submit from the repository root: `train_all.sh` (all three
+variant sets), `train_cr.sh`, `tune_loss.sh`.
 
 > **Full dataset:** the complete ~44,000-genome input isn't included because of its size. Genomes are public on ENA/SRA (accessions in `results/essentials/vcf_list.txt`), and the catalogue is the [WHO 2023 mutation catalogue](https://www.who.int/publications/i/item/9789240082410). `data/` contains three example VCFs for testing.
 

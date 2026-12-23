@@ -14,7 +14,7 @@
 #   task 0 = who, 1 = er   (filt waits for its rebuilt variant set)
 #   sbatch train_cr.sh
 # Needs models/naiive_models/<name>_CR_naiive_model.h5 for each set.
-# Then rerun comp_new.py: it picks up results/metrics/cr/*_CR_trained_calls.csv.
+# Then rerun comp.py: it picks up results/metrics/cr/*_CR_trained_calls.csv.
 
 if [ "x$SLURM_JOB_ID" == "x" ]; then
   echo "Submit with sbatch"
@@ -31,7 +31,7 @@ TUNED_SET="er_ep100"
 REF_RUNS="${TBPROF_DIR:-data/tbprof}/results/essentials/NEW_updated_runs.json"
 
 echo "training CR model on $SET, started $(date)"
-python3 scripts/train_cr_new.py "$SET" \
+python3 scripts/train_cr.py "$SET" \
   --tuned --tuned-set "$TUNED_SET" \
   --ref-runs "$REF_RUNS"
 echo "finished $SET $(date)"
