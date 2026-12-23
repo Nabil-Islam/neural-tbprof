@@ -204,9 +204,8 @@ python scripts/plot.py
 ```
 
 The cross-resistance model is `scripts/train_cr.py`, started from what
-`scripts/weights_cr.py` and `scripts/forward_pass_cr.py` build. Note that
-`weights_cr.py` overwrites `<name>_WEIGHTS_AUG.npz` with its nine-drug non-CR
-block, so rerun `weights.py` before going back to the single-layer pipeline.
+`scripts/weights_cr.py` and `scripts/forward_pass_cr.py` build. Its weight
+files are named `<name>_CR_*`, so they no longer collide with `weights.py`'s.
 
 On a SLURM cluster, submit from the repository root: `train_all.sh` (all three
 variant sets), `train_cr.sh`, `tune_loss.sh`.
