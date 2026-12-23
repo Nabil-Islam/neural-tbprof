@@ -32,4 +32,5 @@ for _, row in ground_truth.iterrows():
                 labelled_vcfs.loc[row['run'], drug] = 0
             elif row[drug] == 'R':
                 labelled_vcfs.loc[row['run'], drug] = 1
+(RESULTS / 'essentials').mkdir(parents=True, exist_ok=True)
 labelled_vcfs.to_csv(RESULTS / 'essentials/labelled_vcfs.csv')

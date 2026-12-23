@@ -103,5 +103,6 @@ for drug in drugs:
             for item in drug_genes
         ]
 
+RESULTS.mkdir(parents=True, exist_ok=True)
 with open(RESULTS / "filtered_gene_name.json", "w") as f:
     json.dump(output, f, indent=4)

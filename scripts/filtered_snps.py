@@ -48,6 +48,7 @@ def main():
     # Save the updated dictionary
     # make_index.py filt reads it from essentials/
     output_path = RESULTS / 'essentials/filtered_combined_snps.json'
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, 'w') as f:
         json.dump(curr_snps, f, indent=4)
     print(f"Successfully saved results to {output_path}")

@@ -23,6 +23,8 @@ if arg == "who":
         weight_m = json.load(f)
     name = "who"
 
+(results / f"matrices/{name}").mkdir(parents=True, exist_ok=True)
+
 with open(results/f"matrices/{name}/{name}_LOOKUP_SNP.json", 'r') as f:
     snp_lu = json.load(f)
 

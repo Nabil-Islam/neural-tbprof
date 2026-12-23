@@ -145,5 +145,6 @@ for vcf in tqdm(vcfs, total=len(vcfs)):
 print(drug_dict)
 print(snp_dict)
 
+(RESULTS / 'essentials').mkdir(parents=True, exist_ok=True)
 with open(RESULTS / 'essentials/snp_aug.json', "w") as f:
     json.dump(snp_dict, f)

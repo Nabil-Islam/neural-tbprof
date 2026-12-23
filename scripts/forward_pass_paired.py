@@ -155,6 +155,8 @@ for vcf in prediction:
         vcf[i] = 'R' if pred > 0.5 else 'S'
 
 df = pd.DataFrame(prediction)
+(results / "metrics").mkdir(parents=True, exist_ok=True)
+(results / "models/naiive_models").mkdir(parents=True, exist_ok=True)
 df.to_csv(results/f"metrics/cross_{name}_predictions.csv", index=False)
 
 large_model.save(results/f"models/naiive_models/cross_{name}_naiive_model.h5")

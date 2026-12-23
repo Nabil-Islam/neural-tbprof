@@ -11,6 +11,8 @@ from tbml.paths import RESULTS as results, read_vcf_list
 
 arg = sys.argv[1]
 
+(results / "essentials").mkdir(parents=True, exist_ok=True)
+
 with open(results / "essentials/who_snps.json") as f:
     weight_m = json.load(f)
 name = "who"
@@ -46,6 +48,8 @@ for drug, snps in weight_m.items():
 snp_list = list(snp_set)
 
 snp_lu = {snp: i for i, snp in enumerate(snp_list)}
+
+(results / f"matrices/{name}").mkdir(parents=True, exist_ok=True)
 
 with open(results/f"matrices/{name}/{name}_LOOKUP_SNP.json", 'w') as f:
     json.dump(snp_lu, f)
