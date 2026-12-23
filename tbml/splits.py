@@ -191,6 +191,12 @@ def load_split(splits_path, runs, val_fold=None):
             f"isolate set itself changed; otherwise fix the run IDs.")
     if runs.has_duplicates:
         raise ValueError("duplicate accession IDs in the matrix rows")
+    if splits.index.has_duplicates:
+        dups = splits.index[splits.index.duplicated()].unique()
+        raise ValueError(
+            f"{len(dups)} accessions appear more than once in {splits_path} "
+            f"(e.g. {list(dups[:3])}); the masks would be longer than the "
+            f"matrix and every later row would be mislabelled")
 
     s = splits.loc[runs]
     is_test = (s['split'] == 'test').to_numpy()
