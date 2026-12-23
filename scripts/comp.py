@@ -70,15 +70,13 @@ if "run" not in tb_prof.columns:
     raise ValueError("NEW_classifications.csv has no 'run' column; "
                      "can't restrict tb-profiler to the test runs")
 
-with open(NN_RESULTS / "essentials/FINAL_SNP.json") as f:
-    er_weights = json.load(f)
+# The drug list, and so the column order of every naive prediction table,
+# is the key order of the catalogue weights (catalogue_snps.py).
 with open(NN_RESULTS / "essentials/who_snps.json") as f:
     who_weights = json.load(f)
-if er_weights.keys() != who_weights.keys():
-    raise ValueError("Weights keys don't match")
 
 # e.g. 'Amikacin' -- prediction columns
-drugs = list(er_weights.keys())
+drugs = list(who_weights.keys())
 lower_drugs = [d.lower() for d in drugs]   # e.g. 'amikacin' -- truth columns
 print(drugs)
 

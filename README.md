@@ -143,12 +143,15 @@ not to reproduce any result.
 | Per-isolate VCFs (~44,000) | `label_data.py`, `augment_snp.py`, `make_index.py` | ENA/SRA accessions in `results/essentials/vcf_list.txt`, variant-called and annotated with SnpEff `ANN` fields |
 | `samples.csv` (phenotypes, one row per run, R/S per drug, `lineage` column) | `label_data.py`, `enrich_snps.py` | the study's phenotype table |
 | H37Rv annotation `NC_000962.3.gff3` | `augment_snp.py`, `edit_snp.py` | NCBI |
-| `data/sheet1.csv`, `data/sheet2.csv` | `augment_snp.py`, the notebooks | shipped with the repo (WHO 2023 catalogue sheets) |
-| `results/essentials/who_snps.json` and `FINAL_SNP.json` (catalogue variant → drug) | nearly every script | built by `scripts/notebooks/snp-json.ipynb` from the two sheets. The notebook writes `weight_matrix.json`; rename it to `who_snps.json`, and the per-drug variant lists to `FINAL_SNP.json`. **Not reproducible as a single command yet.** |
+| `data/sheet1.csv`, `data/sheet2.csv` | `catalogue_snps.py`, `augment_snp.py` | shipped with the repo (WHO 2023 catalogue sheets) |
+| `results/essentials/who_snps.json` (catalogue variant → drug) | nearly every script | `python scripts/catalogue_snps.py`, from the two sheets above |
 | TB-Profiler outputs: `NEW_classifications.csv`, `results/essentials/NEW_updated_runs.json`, `results/matrices/<drug>/`, `flagged_snps.csv` | `comp.py`, the `filt` variant set, `--ref-runs` | `analysis/fn_enrichment/` rebuilds these from TB-Profiler calls |
 
 With those in place the scripts create every output directory they need, so
 no `mkdir` is required first. The order is in *Steps*.
+
+`FINAL_SNP.json` is no longer needed: the scripts that read it used only its
+drug names, which are `who_snps.json`'s.
 
 **Known gap:** `make_index.py` orders the matrix columns through a Python
 `set`, so rerunning it can give a different column order. The matrix and its
@@ -178,6 +181,7 @@ Run the scripts from the repository root, in this order. `<set>` is one of `who`
 
 ```bash
 # 1. Data preparation (run once)
+python scripts/catalogue_snps.py        # WHO catalogue sheets -> who_snps.json
 python scripts/label_data.py            # attach phenotypes to each isolate's VCF
 python scripts/augment_snp.py           # map catalogue variants to genes and positions
 python scripts/filtered_snps.py         # build the filtered variant set

@@ -9,7 +9,7 @@ from tbml.paths import RESULTS, TBPROF_DATA, VCF_LIST
 # --- Impute missing values with 1 ---
 
 # STORE DRUG LIST
-with open(RESULTS / "essentials/FINAL_SNP.json") as f:
+with open(RESULTS / "essentials/who_snps.json") as f:
     drug_snps = json.load(f)
 
 drugs = list(drug_snps.keys())
