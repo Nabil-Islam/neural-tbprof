@@ -9,7 +9,6 @@ import filtered_snps
 
 workflow = Path.cwd()
 results = workflow/"results"
-data = workflow/"data"
 arg = sys.argv[1]
 
 with open(results / "essentials/who_snps.json") as f:
@@ -67,17 +66,17 @@ for i, vcf_path in enumerate(tqdm(vcfs, desc=f"{name} making matrix")):
 
         for alt in variant.ALT:
             snp_str = f"{pos}_{ref}_{alt}"
-            if snp_str in snp_lu.keys():
+            if snp_str in snp_lu:
                 rows.append(i)
                 cols.append(snp_lu[snp_str])
 
 rows = np.array(rows, dtype=np.int32)
 cols = np.array(cols, dtype=np.int32)
-data = np.ones(len(rows), dtype=np.int8)
+values = np.ones(len(rows), dtype=np.int8)
 
 matrix = sp.coo_matrix(
-    (data, (rows, cols)),
-    shape=(len(vcfs), len(snp_lu.keys()))
+    (values, (rows, cols)),
+    shape=(len(vcfs), len(snp_lu))
 )
 
 sp.save_npz(results/f"matrices/{name}/{name}_AUG_matrix.npz", matrix)
