@@ -120,7 +120,42 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e .
 ```
 
-Requires Python ≥ 3.9. Dependencies (TensorFlow, tf_keras, NumPy, pandas, SciPy, scikit-learn, matplotlib) are listed in `pyproject.toml`.
+Requires Python ≥ 3.9. Dependencies (TensorFlow, tf_keras, NumPy, pandas, SciPy, scikit-learn, matplotlib) are listed in `pyproject.toml`. `cyvcf2`, used by the VCF-reading scripts, is not a dependency of the `tbml` package: `pip install cyvcf2` as well to run those.
+
+### What works from a clean clone
+
+Straight after the clone, with no extra data:
+
+```bash
+pytest -q                 # the tbml unit tests
+python -c "import tbml.splits, tbml.thresholds"
+python scripts/plot.py    # redraws the README figures from results/metrics/
+```
+
+Everything else needs inputs that are too large to ship. `data/` holds three
+example VCFs, enough to exercise the data-preparation scripts end to end but
+not to reproduce any result.
+
+**Inputs you have to supply** (see *Input locations* below for where they go):
+
+| Input | Needed by | Where to get it |
+|---|---|---|
+| Per-isolate VCFs (~44,000) | `label_data.py`, `augment_snp.py`, `make_index.py` | ENA/SRA accessions in `results/essentials/vcf_list.txt`, variant-called and annotated with SnpEff `ANN` fields |
+| `samples.csv` (phenotypes, one row per run, R/S per drug, `lineage` column) | `label_data.py`, `enrich_snps.py` | the study's phenotype table |
+| H37Rv annotation `NC_000962.3.gff3` | `augment_snp.py`, `edit_snp.py` | NCBI |
+| `data/sheet1.csv`, `data/sheet2.csv` | `augment_snp.py`, the notebooks | shipped with the repo (WHO 2023 catalogue sheets) |
+| `results/essentials/who_snps.json` and `FINAL_SNP.json` (catalogue variant → drug) | nearly every script | built by `scripts/notebooks/snp-json.ipynb` from the two sheets. The notebook writes `weight_matrix.json`; rename it to `who_snps.json`, and the per-drug variant lists to `FINAL_SNP.json`. **Not reproducible as a single command yet.** |
+| TB-Profiler outputs: `NEW_classifications.csv`, `results/essentials/NEW_updated_runs.json`, `results/matrices/<drug>/`, `flagged_snps.csv` | `comp.py`, the `filt` variant set, `--ref-runs` | `analysis/fn_enrichment/` rebuilds these from TB-Profiler calls |
+
+With those in place the scripts create every output directory they need, so
+no `mkdir` is required first. The order is in *Steps*.
+
+**Known gap:** `make_index.py` orders the matrix columns through a Python
+`set`, so rerunning it can give a different column order. The matrix and its
+lookup table are written together and stay consistent, but weights or saved
+models from an earlier run will not line up with a freshly built matrix, and
+nothing warns you. Rebuild `weights.py` and the forward pass whenever you
+rebuild the matrix.
 
 ## Running the pipeline
 
