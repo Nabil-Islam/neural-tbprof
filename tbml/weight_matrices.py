@@ -1,7 +1,7 @@
 """
 Building the sparse warm-start weight matrices for the naiive models.
 
-This is the reusable core of scripts/new_layer/cr_w.py. Pulling it out
+This is the reusable core of scripts/weights_cr.py. Pulling it out
 here means the *same* drug-ordering logic is used to build the weights
 and to interpret the model's outputs (tbml.ordering), rather than the
 two being kept in sync by hand.
