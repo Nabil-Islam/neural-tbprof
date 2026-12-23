@@ -7,8 +7,8 @@ import numpy as np
 import sys
 import filtered_snps
 
-workflow = Path.cwd()
-results = workflow/"results"
+from tbml.paths import RESULTS as results, read_vcf_list
+
 arg = sys.argv[1]
 
 with open(results / "essentials/who_snps.json") as f:
@@ -50,10 +50,7 @@ snp_lu = {snp: i for i, snp in enumerate(snp_list)}
 with open(results/f"matrices/{name}/{name}_LOOKUP_SNP.json", 'w') as f:
     json.dump(snp_lu, f)
 
-with open(results/"essentials/vcf_list.txt") as f:
-    vcfs = f.readlines()
-
-vcfs = [vcf.strip('\n') for vcf in vcfs]
+vcfs = read_vcf_list()
 
 rows = []
 cols = []

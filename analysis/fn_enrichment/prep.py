@@ -4,8 +4,10 @@ from cyvcf2 import VCF
 from tqdm import tqdm
 from collections import Counter
 
+from tbml.paths import TBPROF_DATA, TBPROF_RESULTS, read_vcf_list
+
 df = pd.read_csv(
-    '/data/scratch/projects/punim1703/false_negative/old_tbprof/resources/data/NEW_classifications.csv')
+    TBPROF_DATA / 'NEW_classifications.csv')
 
 run_dict = {}
 
@@ -35,17 +37,14 @@ for drug in list(set(run_dict['FN'].keys()) & set(run_dict['TN'].keys())):
 
     assert run_dict['TN'][drug] != run_dict['FN'][drug]'''
 
-with open("/data/scratch/projects/punim1703/false_negative/old_tbprof/results/essentials/NEW_updated_runs.json", 'w') as f:
+with open(TBPROF_RESULTS / 'essentials/NEW_updated_runs.json', 'w') as f:
     json.dump(run_dict, f, indent=4)
 
 # Collect all the snps
 
 drugs = df['drug'].unique()
 
-runs = []
-with open('/data/scratch/projects/punim1703/nn_tb/REVISION/results/vcf_list.txt') as f:
-    for vcf in f:
-        runs.append(vcf.strip('\n'))
+runs = read_vcf_list()
 
 
 snp_list = []
@@ -70,6 +69,6 @@ for snp, count in snp_count.items():
         final_snps.append(snp)
 
 
-with open("/data/scratch/projects/punim1703/false_negative/old_tbprof/results/essentials/NEW_snps.txt", 'w') as f:
+with open(TBPROF_RESULTS / 'essentials/NEW_snps.txt', 'w') as f:
     for snp in final_snps:
         f.write(snp+'\n')

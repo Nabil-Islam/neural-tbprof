@@ -9,7 +9,7 @@ Catalogue-based tools like [TB-Profiler](https://github.com/jodyphelan/TBProfile
 
 > **In use:** the trained model has been integrated into Unevenly, a web app built by Prof. Lachlan Coin's group at the Doherty Institute.
 
-> Status: results and the `tbml` library are complete, with tests running in CI. The pipeline scripts are being refactored to remove hardcoded cluster paths; see [Running the pipeline](#running-the-pipeline).
+> Status: results and the `tbml` library are complete, with tests running in CI. Input locations are configurable; see [Running the pipeline](#running-the-pipeline).
 
 ---
 
@@ -124,7 +124,20 @@ Requires Python ≥ 3.9. Dependencies (TensorFlow, tf_keras, NumPy, pandas, SciP
 
 ## Running the pipeline
 
-Note: some scripts still contain hardcoded paths from the HPC environment where the analysis was run (/data/scratch/...). I’m replacing these with command-line arguments. Until then, edit the paths at the top of each script to point to your local results/ directory
+### Input locations
+
+Everything the scripts read from outside `results/` is set in [`tbml/paths.py`](tbml/paths.py). Put the files at the default locations, or point these environment variables at them:
+
+| Variable | What it is | Default |
+|---|---|---|
+| `TBPROF_DIR` | TB-Profiler working directory: `resources/data/samples.csv` (phenotypes), `resources/data/NEW_classifications.csv`, `results/matrices/`, `results/essentials/NEW_updated_runs.json`, `results/flagged_snps.csv` | `data/tbprof` |
+| `VCF_DIR` | VCFs, as `<VCF_DIR>/<run>/<file>` or `<VCF_DIR>/<file>`. Only file names are taken from `results/essentials/vcf_list.txt`, not its folders | `data` |
+| `H37RV_GFF` | H37Rv annotation, NC_000962.3 in GFF3 | `data/NC_000962.3.gff3` |
+| `TBPROF_PREDICTIONS` | TB-Profiler summary table (only `analysis/fn_enrichment/tb_classify.py`) | `$TBPROF_DIR/resources/data/tbprofiler_summary.csv` |
+
+The SLURM scripts use the same variables. They carry the original project's `--account`; override it with `sbatch --account=<yours>`.
+
+### Steps
 
 Run the scripts from the repository root, in this order. `<set>` is one of `who`, `er` or `filt`.
 

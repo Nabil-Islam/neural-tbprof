@@ -1,13 +1,9 @@
 import pandas as pd
 import math
 import json
-from pathlib import Path
 from collections import defaultdict
 
-OLD_TB = Path(
-    "/data/scratch/projects/punim1703/false_negative/old_tbprof/resources/data")
-NN_RESULTS = Path("/data/scratch/projects/punim1703/nn_tb/REVISION/results")
-RERUN = Path("/data/scratch/projects/punim1703/false_negative/tbprof-rerun")
+from tbml.paths import RESULTS as NN_RESULTS, TBPROF_DATA as OLD_TB
 
 truth = pd.read_csv(OLD_TB / "samples.csv")
 tb_prof = pd.read_csv(OLD_TB / "NEW_classifications.csv")

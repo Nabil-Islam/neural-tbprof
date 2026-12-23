@@ -21,12 +21,14 @@ from pathlib import Path
 
 import scipy.sparse as sp
 
+from tbml.paths import TBPROF_RESULTS
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--old-tbprof', default=(
-        '/data/scratch/projects/punim1703/false_negative/old_tbprof/results'))
+    ap.add_argument('--old-tbprof', default=TBPROF_RESULTS,
+                    help='default: $TBPROF_DIR/results')
     args = ap.parse_args()
 
     old = Path(args.old_tbprof)

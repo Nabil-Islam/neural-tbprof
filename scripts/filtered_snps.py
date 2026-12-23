@@ -1,14 +1,12 @@
 import pandas as pd
-from pathlib import Path
 import json
 import os
 
+from tbml.paths import RESULTS, TBPROF_RESULTS
+
 
 def main():
-    CURR_DIR = Path.cwd()
-    RESULTS = CURR_DIR / 'results'
-    MATRICES = Path(
-        '/data/scratch/projects/punim1703/false_negative/old_tbprof/results/matrices')
+    MATRICES = TBPROF_RESULTS / 'matrices'
 
     combined_path = RESULTS / 'essentials/combined_snps.json'
     if not combined_path.exists():

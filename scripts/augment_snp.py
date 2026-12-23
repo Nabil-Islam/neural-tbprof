@@ -4,10 +4,12 @@ import re
 import json
 from tqdm import tqdm
 
-who_df = pd.read_csv(
-    '/data/scratch/projects/punim1703/nn_tb/REVISION/data/sheet1.csv', skiprows=2, low_memory=False)
+from tbml.paths import DATA, GFF, RESULTS, read_vcf_list
 
-gff = pd.read_csv("/data/scratch/projects/punim1703/tbvcf/resources/NC_000962.3.gff3",
+who_df = pd.read_csv(
+    DATA / 'sheet1.csv', skiprows=2, low_memory=False)
+
+gff = pd.read_csv(GFF,
                   sep="\t", comment="#", header=None)
 gff.columns = ["seqid", "source", "type", "start",
                "end", "score", "strand", "phase", "attributes"]
@@ -84,10 +86,7 @@ LOF_ONLY_GENES = {
 snp_dict = {drug: {} for drug in drug_dict.keys()}
 print(snp_dict)
 
-with open('/data/scratch/projects/punim1703/nn_tb/REVISION/results/essentials/vcf_list.txt', "r") as f:
-    vcfs = f.readlines()
-
-vcfs = [vcf.strip('\n') for vcf in vcfs]
+vcfs = read_vcf_list()
 
 # Expert rules are applied to every isolate's variants, regardless of
 # phenotype, the way TB-Profiler applies them. (An earlier version only
@@ -146,5 +145,5 @@ for vcf in tqdm(vcfs, total=len(vcfs)):
 print(drug_dict)
 print(snp_dict)
 
-with open("/data/scratch/projects/punim1703/nn_tb/REVISION/results/essentials/snp_aug.json", "w") as f:
+with open(RESULTS / 'essentials/snp_aug.json', "w") as f:
     json.dump(snp_dict, f)

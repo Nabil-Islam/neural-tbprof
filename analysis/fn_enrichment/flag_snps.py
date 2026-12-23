@@ -5,10 +5,11 @@ import pandas as pd
 import subprocess
 import json
 
-RESULTS = Path.cwd() / "results"
+from tbml.paths import DATA, RESULTS as NN_RESULTS, TBPROF_RESULTS as RESULTS
+
 MATRICES = RESULTS / "matrices"
 LINEAGE = RESULTS.parent / "fast-lineage-caller/snp_schemes"
-with open("/data/scratch/projects/punim1703/nn_tb/REVISION/results/essentials/snp_aug.json", "r") as f:
+with open(NN_RESULTS / 'essentials/snp_aug.json', "r") as f:
     er_snps = json.load(f)
 lin = subprocess.run(f"ls {LINEAGE}", shell=True,
                      capture_output=True, text=True)
@@ -19,9 +20,9 @@ drugs = [line.strip('/') for line in results.stdout.split()]
 
 # Make WHO df
 master_file = pd.read_csv(
-    "/data/scratch/projects/punim1703/nn_tb/REVISION/data/sheet1.csv", skiprows=2, low_memory=False)
+    DATA / 'sheet1.csv', skiprows=2, low_memory=False)
 genome_loc = pd.read_csv(
-    "/data/scratch/projects/punim1703/nn_tb/REVISION/data/sheet2.csv")
+    DATA / 'sheet2.csv')
 
 for index, row in genome_loc.iterrows():
     genome_loc.at[index, "snp"] = (

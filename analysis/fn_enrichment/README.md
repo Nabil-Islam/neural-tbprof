@@ -16,5 +16,5 @@ Moved here from the former `fn-enrichement` repository. The enrichment test itse
 | `volcano_plot.py` | Volcano plots of odds ratio against p-value |
 | `run_slurm.sh` | Example SLURM submission script (Spartan) |
 
-These scripts still contain hardcoded HPC paths (`/data/scratch/...`), like the
-pipeline scripts in `scripts/`.
+Input and output locations come from `tbml/paths.py`; see "Input locations" in the
+main README. Outputs go to `$TBPROF_DIR`.

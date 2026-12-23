@@ -17,9 +17,7 @@ fi
 export CUDA_VISIBLE_DEVICES=-1
 
 # Variables
-dir="/data/scratch/projects/punim1703/nn_tb/REVISION/scripts"
-res="/data/scratch/projects/punim1703/nn_tb/REVISION/results"
-tbml="/data/scratch/projects/punim1703/nn_tb/REVISION/tbml"
+dir="scripts"   # submit from the repository root
 
 # Define the array (Bash syntax)"who" "er"
 samples=("filt")
