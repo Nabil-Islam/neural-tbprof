@@ -4,7 +4,8 @@ train_cr.py loads.
 
     python scripts/forward_pass_cr.py <who|er|filt>
 
-Run after make_index.py and weights_cr.py for the same set. Writes
+Run after make_index.py and weights_cr.py for the same set, and read the
+three *_WEIGHTS_AUG.npz files that script writes. Writes
 models/naiive_models/<name>_CR_naiive_model.h5 and
 metrics/<name>_CR_predictions.csv.
 
@@ -121,6 +122,13 @@ cr_one_weights = tf.sparse.SparseTensor(
     dense_shape=np.array(shp, dtype=np.int64)
 )
 
+for label, loaded, want_rows in [('CR', cr_w_m, len(cr_dic)),
+                                 ('CR+1', cr_w_m_one, len(cr_dic))]:
+    if loaded.shape[0] != want_rows:
+        raise SystemExit(
+            f"{label} weight matrix has {loaded.shape[0]} rows, expected {want_rows}: "
+            f"rerun scripts/weights_cr.py {arg}")
+
 cr_weights = tf.sparse.reorder(cr_weights)
 dense_kernel = tf.sparse.to_dense(cr_weights)
 dense_kernel = tf.transpose(dense_kernel)
@@ -134,7 +142,7 @@ cr_pred.set_weights([dense_kernel.numpy(), bias])
 
 # Load weights for non-cross resistance
 w_m = sp.load_npz(
-    results/f'matrices/{name}/{name}_WEIGHTS_AUG.npz').tocoo()
+    results/f'matrices/{name}/{name}_CR_r_layer_WEIGHTS_AUG.npz').tocoo()
 
 idx = np.vstack((w_m.row, w_m.col)).T
 val = w_m.data
@@ -145,6 +153,12 @@ r_weights = tf.sparse.SparseTensor(
     values=val.astype(np.float32),
     dense_shape=np.array(shp, dtype=np.int64)
 )
+
+if w_m.shape[0] != r_len:
+    raise SystemExit(
+        f"the r_layer weight matrix has {w_m.shape[0]} rows, expected {r_len}: "
+        f"this is probably scripts/weights.py's 15-drug matrix under the old "
+        f"shared name; rerun scripts/weights_cr.py {arg}")
 
 r_weights = tf.sparse.reorder(r_weights)
 dense_kernel = tf.sparse.to_dense(r_weights)

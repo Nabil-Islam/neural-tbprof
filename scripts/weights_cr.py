@@ -4,16 +4,18 @@ Cross-resistance starting weights for one variant set.
     python scripts/weights_cr.py <who|er|filt>
 
 Writes, into matrices/<name>/:
-  <name>_CR_WEIGHTS_AUG.npz     the six cross-resistance drugs
-  <name>_CR+1_WEIGHTS_AUG.npz   the same plus the partner-signal column
-  <name>_WEIGHTS_AUG.npz        the other nine drugs
+  <name>_CR_WEIGHTS_AUG.npz          the six cross-resistance drugs (cr_layer)
+  <name>_CR+1_WEIGHTS_AUG.npz        the same plus the partner-signal column (cr_pred)
+  <name>_CR_r_layer_WEIGHTS_AUG.npz  the other nine drugs (r_layer)
 
 Run forward_pass_cr.py next to turn these into the untrained CR model that
 train_cr.py starts from.
 
-WARNING: the third file is the same path scripts/weights.py writes, but with
-nine rows instead of fifteen, so this overwrites the single-layer starting
-weights. Rerun weights.py before using the single-layer pipeline again.
+The third file used to be written as <name>_WEIGHTS_AUG.npz, the path
+scripts/weights.py uses for all fifteen drugs, so running this script
+replaced the single-layer starting weights with a nine-row matrix. It has its
+own name now; delete any stale <name>_WEIGHTS_AUG.npz with nine rows and
+rerun weights.py.
 """
 
 import json
@@ -94,8 +96,6 @@ for drug in cr_drugs:
 
 print(cols_cr_one)
 
-print(f"NOTE: overwriting matrices/{name}/{name}_WEIGHTS_AUG.npz with the "
-      "9-drug non-CR block; rerun scripts/weights.py before the single-layer pipeline")
 
 rows_r = np.array(rows_r, dtype=np.int32)
 rows_cr_f = np.array(rows_cr, dtype=np.int32)
@@ -109,7 +109,7 @@ r_matrix = sp.coo_matrix(
     (data_r, (rows_r, cols_r)),
     shape=(len(drugs), len(snp_lu.keys()))
 )
-sp.save_npz(results/f"matrices/{name}/{name}_WEIGHTS_AUG.npz", r_matrix)
+sp.save_npz(results/f"matrices/{name}/{name}_CR_r_layer_WEIGHTS_AUG.npz", r_matrix)
 
 cr_matrix = sp.coo_matrix(
     (data_cr, (rows_cr_f, cols_cr_f)),
