@@ -28,7 +28,7 @@ mkdir -p logs
 SETS=(who er filt)
 SET=${SETS[$SLURM_ARRAY_TASK_ID]}
 TUNED_SET="er_ep100"
-REF_RUNS="/data/scratch/projects/punim1703/false_negative/old_tbprof/results/essentials/NEW_updated_runs.json"
+REF_RUNS="${TBPROF_DIR:-data/tbprof}/results/essentials/NEW_updated_runs.json"
 
 echo "training CR model on $SET, started $(date)"
 python3 scripts/train_cr_new.py "$SET" \

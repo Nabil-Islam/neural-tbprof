@@ -24,14 +24,12 @@ import argparse
 import json
 import math
 from collections import defaultdict
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-OLD_TB = Path(
-    "/data/scratch/projects/punim1703/false_negative/old_tbprof/resources/data")
-NN_RESULTS = Path("/data/scratch/projects/punim1703/nn_tb/REVISION/results")
+from tbml.paths import RESULTS as NN_RESULTS, TBPROF_DATA as OLD_TB
+
 METRICS = NN_RESULTS / "metrics"
 
 # Naive model outputs: R/S calls for ALL samples, in vcf_list.txt row order.

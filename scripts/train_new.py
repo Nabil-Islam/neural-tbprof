@@ -37,11 +37,10 @@ from tbml.thresholds import threshold_at_spec
 from tbml.predictions import save_prediction_tables
 from tbml.models import strip_anchor_regularizers
 from tbml.splits import load_split
+from tbml.paths import TBPROF_RESULTS
 from tbml.reference import reference_specificity
 from tbml.experiment import (DRUGS, BATCH_SIZE, MAX_EPOCHS, LEARNING_RATE, load_variant_set,
                              build_and_compile, training_callbacks)
-
-OLD_TBPROF = '/data/scratch/projects/punim1703/false_negative/old_tbprof/results'
 
 ap = argparse.ArgumentParser(description=__doc__,
                              formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -59,9 +58,9 @@ ap.add_argument('--ref-runs', default=None,
                 help='TB-Profiler TN/FP runs JSON (NEW_updated_runs.json): target '
                      'specificity computed on non-test isolates')
 ap.add_argument('--results', default='results')
-ap.add_argument('--filtered-dir', default=f'{OLD_TBPROF}/matrices',
+ap.add_argument('--filtered-dir', default=TBPROF_RESULTS / 'matrices',
                 help='where filtered_<drug>_snps.csv live (filt ablation)')
-ap.add_argument('--flagged', default=f'{OLD_TBPROF}/flagged_snps.csv')
+ap.add_argument('--flagged', default=TBPROF_RESULTS / 'flagged_snps.csv')
 ap.add_argument('--seed', type=int, default=0)
 ap.add_argument('--max-epochs', type=int, default=None,
                 help='default: from best_settings.json with --tuned, else MAX_EPOCHS')

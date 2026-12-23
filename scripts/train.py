@@ -17,6 +17,7 @@ from tbml.confusion import confusion_stats
 from tbml.callbacks import PerDrugHistory
 from tbml.thresholds import pick_threshold
 from tbml.models import build_anchored_dense_model
+from tbml.paths import TBPROF_RESULTS
 
 set_plot_style()
 
@@ -38,10 +39,8 @@ FIGURES = RESULTS / 'figures'
 FIGURES.mkdir(parents=True, exist_ok=True)
 METRICS = RESULTS / 'metrics'
 METRICS.mkdir(parents=True, exist_ok=True)
-FILTERED = Path(
-    '/data/scratch/projects/punim1703/false_negative/old_tbprof/results/matrices')
-FLAGGED = Path(
-    '/data/scratch/projects/punim1703/false_negative/old_tbprof/results')
+FILTERED = TBPROF_RESULTS / 'matrices'
+FLAGGED = TBPROF_RESULTS
 
 drugs = ['amikacin', 'bedaquiline', 'capreomycin', 'clofazimine', 'delamanid',
          'ethambutol', 'ethionamide', 'isoniazid', 'kanamycin', 'levofloxacin',

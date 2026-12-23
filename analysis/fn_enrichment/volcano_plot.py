@@ -7,12 +7,11 @@ from pathlib import Path
 import subprocess
 import json
 
-RESULTS = Path.cwd() / 'results'
+from tbml.paths import RESULTS as NN_RESULTS, TBPROF_RESULTS as RESULTS
+
 MATRICES = RESULTS / 'matrices'
-SENS = Path(
-    '/data/scratch/projects/punim1703/nn_tb/REVISION/results/essentials/diff_snps_fixed.json')
-ALL_VARS = Path(
-    '/data/scratch/projects/punim1703/nn_tb/REVISION/results/filtered_gene_name.json')
+SENS = NN_RESULTS / 'essentials/diff_snps_fixed.json'
+ALL_VARS = NN_RESULTS / 'filtered_gene_name.json'
 
 with open(ALL_VARS, 'r') as f:
     relevant_snps = json.load(f)

@@ -1,21 +1,19 @@
 import json
-from pathlib import Path
 import re
 import subprocess
 import pandas as pd
 from cyvcf2 import VCF
 from tqdm import tqdm
 
-RESULTS = Path.cwd() / "results"
-O_RESULTS = Path(
-    "/data/scratch/projects/punim1703/false_negative/old_tbprof/results")
-MATRICES = O_RESULTS / "matrices"
+from tbml.paths import GFF, RESULTS, TBPROF_RESULTS
+
+MATRICES = TBPROF_RESULTS / "matrices"
 results = subprocess.run(
     f"ls {MATRICES}", shell=True, capture_output=True, text=True)
 drugs = [line.strip("/") for line in results.stdout.split()]
 
 gff = pd.read_csv(
-    "/data/scratch/projects/punim1703/tbvcf/resources/NC_000962.3.gff3",
+    GFF,
     sep="\t",
     comment="#",
     header=None,

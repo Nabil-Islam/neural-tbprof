@@ -1,11 +1,11 @@
 import pandas as pd
 import math
 import json
-from pathlib import Path
 from collections import defaultdict
 
-METRICS = Path(
-    "/data/scratch/projects/punim1703/nn_tb/REVISION/results/metrics")
+from tbml.paths import RESULTS
+
+METRICS = RESULTS / 'metrics'
 
 tb = pd.read_csv(METRICS / 'naiive_perf_metrics.csv', skiprows=1)
 who = pd.read_csv(METRICS / 'who_by_drug_metrics.csv')

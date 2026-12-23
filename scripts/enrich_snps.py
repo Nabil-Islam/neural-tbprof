@@ -52,7 +52,7 @@ to shallower levels, then 'other'). Mixed or unknown calls form one group.
 
 usage (from the old_tbprof root):
     python scripts/cmh.py --exclude-fold 0 \
-        --splits /data/scratch/projects/punim1703/nn_tb/REVISION/results/essentials/splits.csv
+        --splits <neural-tbprof>/results/essentials/splits.csv
     python scripts/cmh.py ... --min-fn-strata 2
     python scripts/cmh.py ... --min-fn-strata 2 --co-resistance   # also control for MDR
 """

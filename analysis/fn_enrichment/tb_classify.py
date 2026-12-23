@@ -7,7 +7,8 @@ Date: 29/12/24
 import pandas as pd
 import sys
 import json
-from pathlib import Path
+
+from tbml.paths import TBPROF_DATA, TBPROF_PREDICTIONS
 
 
 def validate_csv(data, required_columns):
@@ -100,11 +101,9 @@ def classify_drug(df, drug_list):
 if __name__ == "__main__":
     try:
         # SnakeMake variables
-        FNP = Path('/data/scratch/projects/punim1703/false_negative/')
-        phenotype_path = FNP / 'old_tbprof/resources/data/samples.csv'
-        predictions_path = FNP / \
-            'tbprof-rerun/results/amr_predictions/tbprofiler/tb-prof_6.6.6_summary.csv'
-        classifications_path = FNP / 'old_tbprof/resources/data/NEW_classifications.csv'
+        phenotype_path = TBPROF_DATA / 'samples.csv'
+        predictions_path = TBPROF_PREDICTIONS
+        classifications_path = TBPROF_DATA / 'NEW_classifications.csv'
 
         # Load input data
         predictions = pd.read_csv(predictions_path)
@@ -132,7 +131,7 @@ if __name__ == "__main__":
         # Save all classifications to a CSV
         classified_df.to_csv(classifications_path, index=False)
 
-        with open("/data/scratch/projects/punim1703/false_negative/old_tbprof/resources/data/NEW_json_classified.json", "w") as f:
+        with open(TBPROF_DATA / 'NEW_json_classified.json', "w") as f:
             json.dump(classified_json, f)
 
     except Exception as e:

@@ -32,7 +32,7 @@ VARIANT_SET="er"
 # whenever the epochs / learning rate change, or finished settings from the
 # old run are skipped as "already done"
 TAG="ep100"
-REF_RUNS="/data/scratch/projects/punim1703/false_negative/old_tbprof/results/essentials/NEW_updated_runs.json"
+REF_RUNS="${TBPROF_DIR:-data/tbprof}/results/essentials/NEW_updated_runs.json"
 
 echo "setting $SLURM_ARRAY_TASK_ID started $(date)"
 python3 scripts/tune_loss.py "$VARIANT_SET" \

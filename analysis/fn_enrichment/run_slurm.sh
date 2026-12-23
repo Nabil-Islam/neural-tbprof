@@ -30,7 +30,7 @@ if [ "x$SLURM_JOB_ID" == "x" ]; then
   exit 1
 fi
 
-dir="/data/scratch/projects/punim1703/false_negative/old_tbprof/scripts"
+dir="${TBPROF_DIR:?set TBPROF_DIR, see tbml/paths.py}/scripts"
 
 # The job command(s):
 #python3 "$dir/prep.py"

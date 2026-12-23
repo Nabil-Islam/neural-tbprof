@@ -24,7 +24,7 @@ fi
 export CUDA_VISIBLE_DEVICES=-1
 mkdir -p logs
 
-REF_RUNS="/data/scratch/projects/punim1703/false_negative/old_tbprof/results/essentials/NEW_updated_runs.json"
+REF_RUNS="${TBPROF_DIR:-data/tbprof}/results/essentials/NEW_updated_runs.json"
 
 LRS=(1e-3 1e-2)
 EPOCHS=(300 150)
