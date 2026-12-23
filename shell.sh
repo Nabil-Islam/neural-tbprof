@@ -31,8 +31,8 @@ for sample in "${samples[@]}"; do
 
   #python3 "$dir/make_index.py" "$sample"
   python3 "$dir/train.py" "$sample"
-  #python3 "$dir/new_layer/cr_w.py" "$sample"
-  #python3 "$dir/new_layer/cr_fp.py" "$sample"
+  #python3 "$dir/weights_cr.py" "$sample"
+  #python3 "$dir/forward_pass_cr.py" "$sample"
   #python3 "$dir/train_cr.py" "$sample"
 
   echo "Finished $sample at: $(date)"

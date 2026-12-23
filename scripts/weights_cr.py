@@ -1,12 +1,32 @@
-from pathlib import Path
+"""
+Cross-resistance starting weights for one variant set.
+
+    python scripts/weights_cr.py <who|er|filt>
+
+Writes, into matrices/<name>/:
+  <name>_CR_WEIGHTS_AUG.npz     the six cross-resistance drugs
+  <name>_CR+1_WEIGHTS_AUG.npz   the same plus the partner-signal column
+  <name>_WEIGHTS_AUG.npz        the other nine drugs
+
+Run forward_pass_cr.py next to turn these into the untrained CR model that
+train_cr.py starts from.
+
+WARNING: the third file is the same path scripts/weights.py writes, but with
+nine rows instead of fifteen, so this overwrites the single-layer starting
+weights. Rerun weights.py before using the single-layer pipeline again.
+"""
+
 import json
-import numpy as np
-import scipy.sparse as sp
 import sys
 
-workflow = Path.cwd()
-results = workflow/"results"
+import numpy as np
+import scipy.sparse as sp
+
+from tbml.paths import RESULTS as results
+
 arg = sys.argv[1]
+
+(results / "matrices").mkdir(parents=True, exist_ok=True)
 
 if arg == "er":
     with open(results/'essentials/combined_snps.json', 'r') as f:
@@ -73,6 +93,9 @@ for drug in cr_drugs:
 
 
 print(cols_cr_one)
+
+print(f"NOTE: overwriting matrices/{name}/{name}_WEIGHTS_AUG.npz with the "
+      "9-drug non-CR block; rerun scripts/weights.py before the single-layer pipeline")
 
 rows_r = np.array(rows_r, dtype=np.int32)
 rows_cr_f = np.array(rows_cr, dtype=np.int32)

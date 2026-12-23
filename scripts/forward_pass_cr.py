@@ -1,17 +1,29 @@
-import tensorflow as tf
-from tensorflow.keras.layers import Input, Dense
-from tensorflow.keras.models import Model
-import numpy as np
-from pathlib import Path
+"""
+Untrained cross-resistance model for one variant set: the starting weights
+train_cr.py loads.
+
+    python scripts/forward_pass_cr.py <who|er|filt>
+
+Run after make_index.py and weights_cr.py for the same set. Writes
+models/naiive_models/<name>_CR_naiive_model.h5 and
+metrics/<name>_CR_predictions.csv.
+
+The single-layer baseline is forward_pass.py; the variant where each pair
+shares one output is forward_pass_paired.py.
+"""
+
 import json
-import scipy.sparse as sp
-import pandas as pd
 import sys
 
-workflow = Path.cwd()
-results = workflow/"results"
-data = workflow/"data"
-outfile = results/"NEW_fordPass.json"
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+import tensorflow as tf
+from tensorflow.keras.layers import Dense, Input
+from tensorflow.keras.models import Model
+
+from tbml.paths import RESULTS as results
+
 arg = sys.argv[1]
 
 vcfs = []
@@ -166,6 +178,8 @@ for vcf in prediction:
         vcf[i] = 'R' if pred > 0.5 else 'S'
 
 df = pd.DataFrame(prediction)
+(results / "metrics").mkdir(parents=True, exist_ok=True)
+(results / "models/naiive_models").mkdir(parents=True, exist_ok=True)
 df.to_csv(results/f"metrics/{name}_CR_predictions.csv", index=False)
 
 large_model.save(results/f"models/naiive_models/{name}_CR_naiive_model.h5")

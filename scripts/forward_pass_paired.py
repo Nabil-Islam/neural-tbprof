@@ -8,7 +8,7 @@ both drugs of a pair get the same call.
 Writes metrics/cross_<name>_predictions.csv, which comp.py scores as
 `cr_nn` after it is moved to metrics/cr/, and the matching naiive model.
 This is not the architecture train_cr.py trains: that one takes its
-starting weights from scripts/new_layer/cr_fp.py
+starting weights from scripts/forward_pass_cr.py
 (models/naiive_models/<name>_CR_naiive_model.h5). The single-layer
 baseline is forward_pass.py.
 """
