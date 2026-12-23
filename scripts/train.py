@@ -343,7 +343,7 @@ if name == 'filtered_expert_rules':
         [back_select_weight, final_bias])
     back_select_pred = model.predict(x_test, verbose=0)
 
-    r2 = []
+    back_selected_rows = []
     for drug in drugs:
         di = drugs.index(drug)
         mask = ~np.isnan(y_test[:, di])
@@ -352,8 +352,9 @@ if name == 'filtered_expert_rules':
         n = int(mask.sum())
 
         if n == 0 or len(np.unique(yt)) < 2:
-            r2.append({'drug': drug, 'auc': None, 'sensitivity': None,
-                       'specificity': None, 'f1': None, 'threshold': None, 'n': n})
+            back_selected_rows.append({'drug': drug, 'auc': None, 'sensitivity': None,
+                                       'specificity': None, 'f1': None,
+                                       'threshold': None, 'n': n})
             continue
 
         auc_m = tf.keras.metrics.AUC()
@@ -361,17 +362,18 @@ if name == 'filtered_expert_rules':
         auc_val = auc_m.result().numpy()
 
         stats = confusion_stats(yt, yp, best_thresholds[drug])
-        r2.append({'drug': drug, 'auc': round(float(auc_val), 3),
-                   'sensitivity': round(stats['sensitivity'], 3),
-                   'specificity': round(stats['specificity'], 3),
-                   'f1': round(stats['f1'], 3),
-                   'threshold': round(best_thresholds[drug], 4), 'n': n})
+        back_selected_rows.append({'drug': drug, 'auc': round(float(auc_val), 3),
+                                   'sensitivity': round(stats['sensitivity'], 3),
+                                   'specificity': round(stats['specificity'], 3),
+                                   'f1': round(stats['f1'], 3),
+                                   'threshold': round(best_thresholds[drug], 4),
+                                   'n': n})
 
-    metrics_df_2 = pd.DataFrame(r2)
-    metrics_df_2.to_csv(
+    back_selected_metrics = pd.DataFrame(back_selected_rows)
+    back_selected_metrics.to_csv(
         str(OUT / f'{name}_back_selected_by_drug_metrics.csv'), index=False)
     print(f"Saved: {name}_back_selected_by_drug_metrics.csv")
-    print(metrics_df_2.to_string(index=False))
+    print(back_selected_metrics.to_string(index=False))
 
     # Restore weights for saving
     model.get_layer('large_layer').set_weights([final_kernel, final_bias])

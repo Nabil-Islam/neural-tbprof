@@ -1,3 +1,15 @@
+"""
+Build the variant index and the isolate x variant matrix for one variant set.
+
+    python scripts/make_index.py <who|er|filt>
+
+Writes matrices/<name>/<name>_LOOKUP_SNP.json (variant -> column) and
+<name>_AUG_matrix.npz (one row per isolate, in vcf_list.txt order). Columns
+are in sorted variant order, so rebuilding the matrix gives the same layout;
+rerun weights.py and forward_pass.py for the same set afterwards anyway, as
+the variant set itself can change.
+"""
+
 from pathlib import Path
 from cyvcf2 import VCF
 import json
@@ -45,7 +57,11 @@ for drug, snps in weight_m.items():
     for snp in snps:
         snp_set.add(snp)
 
-snp_list = list(snp_set)
+# sorted, not list(set): the set's order varies between runs (string hashing
+# is salted per process), so an unsorted list gave a different column order
+# every time the matrix was rebuilt, silently invalidating weights and saved
+# models built from an earlier run.
+snp_list = sorted(snp_set)
 
 snp_lu = {snp: i for i, snp in enumerate(snp_list)}
 
